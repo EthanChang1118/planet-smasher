@@ -120,8 +120,8 @@
       panel.innerHTML='<style>'+styles+'</style>'+row(titles.map((t,i)=>btn('tab'+i,t,'ex-tab')).join(''))+
         row('<div data-key="task" class="ex-heading">'+title+'</div>'+speaker)+
         `<canvas data-key="cv" class="ex-pad" role="img" aria-label="${aria}"></canvas><div class="ex-controls">${controls}</div><div data-key="msg" aria-live="polite" class="ex-msg">${note}</div><details><summary>原來如此！看實驗原理</summary>${detail}</details>`;
-      titles.forEach((t,i)=>{get('tab'+i).onclick=()=>{if(i!==tab)open(i)};get('tab'+i).setAttribute('aria-pressed',String(tab===i))});
-      if(speaker){ get('say').setAttribute('aria-label','朗讀任務和提示'); get('say').onclick=()=>speak(get('task').textContent+'。'+get('msg').textContent); }
+      titles.forEach((t,i)=>{get('tab'+i).onclick=()=>{if(i!==tab){window.orbitVoice?.stop();open(i)}};get('tab'+i).setAttribute('aria-pressed',String(tab===i))});
+      if(speaker){ get('say').setAttribute('aria-label','朗讀任務和提示'); get('say').onclick=()=>speak(get('task').textContent+'。'+get('msg').textContent,get('say')); }
       canvas=get('cv');ctx=canvas.getContext('2d');observer.observe(canvas);
     }
     function fall(){

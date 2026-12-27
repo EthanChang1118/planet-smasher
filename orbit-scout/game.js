@@ -20,7 +20,7 @@ const icons={
 };
 const icon=k=>'<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg></i>';
 document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
-let cur=3,scan=false,score={},sound=true,ac,cleanup,toastID,speaking=false,dialogMode='',sessionDone=new Set(),reading=0;
+let cur=3,scan=false,score={},sound=true,ac,cleanup,toastID,dialogMode='',sessionDone=new Set();
 const key='orbit-scout.progress.v1';
 try{score=JSON.parse(localStorage.getItem(key)||'{}')||{};sound=localStorage.getItem('orbit-sound')!=='off'}catch{}
 const route=[3,4,0,1,2,5,6,7,8,9],labnames=['重力落球','月相觀測','衛星入軌'];
@@ -38,16 +38,8 @@ function effect(type='tap'){
  osc.connect(vol);vol.connect(ac.destination);osc.start(a);osc.stop(a+dt+.01)
  }catch{}
 }
-function stop(){reading++;speaking=false;try{speechSynthesis.cancel()}catch{}}
-function speak(t){
- stop();
- if(!('speechSynthesis'in window)){voiceError();return}
- let s=new SpeechSynthesisUtterance(t.replace(/°C/g,'度C').replace(/～/g,'到')),voices=speechSynthesis.getVoices(),voice=voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/zh[-_](CN|Hans)|cmn/i.test(v.lang));
- if(voice)s.voice=voice;s.lang=voice?.lang||'zh-TW';s.rate=.92;s.pitch=1.04;let token=reading;
- speaking=true;s.onend=()=>{if(reading===token)speaking=false};s.onerror=e=>{if(reading===token&&!['interrupted','canceled'].includes(e.error)){speaking=false;voiceError()}};
- speechSynthesis.speak(s)
-}
-function voiceError(){let msg='裝置沒有可用的中文語音，請看文字解說。';if(panel.open){let b=document.createElement('div');b.textContent=msg;b.className='minor';content.prepend(b);setTimeout(()=>b.remove(),3000)}else toast(msg)}
+function stop(){window.orbitVoice?.stop()}
+function speak(t,btn,done,follow){return window.orbitVoice?.read(t,btn,done,follow)}
 function button(act,label,ico,cls='primary'){return '<button data-act="'+act+'" class="'+cls+'">'+(ico?icon(ico):'')+label+'</button>'}
 function tool(act,k,label){return '<button class="round" aria-label="'+label+'" title="'+label+'" data-act="'+act+'">'+icon(k)+'</button>'}
 function tiny(i){return '<canvas data-thumb="'+i+'" width="144" height="144"></canvas>'}
@@ -57,7 +49,7 @@ function putThumbs(){
 function close(){
  const collected=dialogMode==='solved';
  stop();if(cleanup){cleanup();cleanup=null}if(panel.open)panel.close();
- dialogMode='';document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',!i));
+ dialogMode='';window.orbitUI?.header();
  if(collected){
    if(sessionDone.size===3){endScan();award()}
    else {render();game.resetPins()}
@@ -67,7 +59,7 @@ function modal(mode,title,ico,html,width=600){
  stop();if(cleanup){cleanup();cleanup=null}content.onclick=null;dialogMode=mode;panel.style.width=width+'px';
  $('dlgtitle').innerHTML=icon(ico)+title;content.innerHTML=html;
  if(!panel.open)panel.showModal();content.scrollTop=0;
- document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===(mode==='map'?2:mode==='lab'?3:0)));
+ window.orbitUI?.highlight(['map','lab'].includes(mode)?mode:'explore');
  putThumbs()
 }
 panel.addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -88,6 +80,7 @@ function sparkle(el){
 }
 function controls(){
  const spin=document.querySelector('[data-act=spin]');spin.innerHTML=icon(game.spinning?'pause':'play');spin.setAttribute('aria-label',spin.title=game.spinning?'暫停自轉':'繼續自轉');
+ $('soundEffects').setAttribute('aria-checked',String(sound));
  const audio=document.querySelector('[data-act=sound]');audio.innerHTML=icon(sound?'sound':'mute');audio.setAttribute('aria-label',audio.title=sound?'關閉遊戲音效':'開啟遊戲音效');
 }
 bodies.forEach((b,i)=>{let el=document.createElement('button');el.dataset.go=i;el.className='planet';el.innerHTML='<div class="thumb"></div>'+b.name;el.firstChild.append(thumbs[i]);$('list').append(el)});
@@ -97,16 +90,17 @@ function center(){
 }
 function starRow(i,n=3,mini=false){return '<span class="'+(mini?'starsmall':'scanRow')+'">'+Array.from({length:n},(_,j)=>'<span class="'+(score[i+'-'+j]?'earned':'')+'">'+icon('star')+'</span>').join('')+'</span>'}
 function render(animate=false){
+ const ui=window.orbitUI;
  let b=bodies[cur],p=count(cur),next=nextBody();
- $('copy').innerHTML='<div class="'+(animate?'fresh':'')+'"><div class="eyebrow"><span>'+b.en+'</span>'+b.type+'</div><h1>'+b.name+tool('read','sound','朗讀介紹')+'</h1>'+
- (scan?'<p>點選發光的訊號，破解三道科學謎題。找不到訊號時，試著轉動'+b.name+'。</p>'+starRow(cur):
- '<p>'+b.intro+'</p>')+
+ $('copy').innerHTML='<div class="'+(animate?'fresh':'')+'">'+ui.heading(b,false)+
+ (scan?'<p>點亮三個訊號，解開'+b.name+'的祕密。找不到數字時，按「定位訊號」。</p>'+starRow(cur):
+ '<p>'+b.intro+'</p>'+ui.stats([['平均直徑',b.diameter.toLocaleString('en-US')+' 公里','distance'],['自轉一圈',b.day.replace('（逆向）',''),'clock']]))+
  '<div class="actions">'+(scan?button('locate','定位訊號','scope')+button('leave','結束探測',null,'secondary'):button('start',p===3?'再次挑戰':p?'繼續探測':'開始探測','scope')+button('book','星球圖鑑','book','secondary'))+'</div></div>';
  $('signals').hidden=!scan;
  if(scan){
   $('signals').innerHTML=b.quiz.map((q,i)=>'<button class="pin" data-pin="'+i+'" data-done="'+(sessionDone.has(i)?'yes':'no')+'" aria-label="探測訊號 '+(i+1)+'" hidden>'+(i+1)+'</button>').join('');
  }
- $('tip').innerHTML=scan?icon('scope')+'<strong>尋找訊號  '+sessionDone.size+' / 3</strong>':icon('mouse')+'拖曳旋轉　·　滾輪縮放';
+ $('tip').innerHTML=scan?icon('scope')+'<strong>尋找訊號  '+sessionDone.size+' / 3</strong>':ui.icon('hand')+'拖曳旋轉　·　雙指或滾輪縮放';
  refresh();controls()
 }
 function endScan(){scan=false;game.setScan(false);sessionDone.clear();render()}
@@ -127,10 +121,10 @@ function ask(n){
  const hint=()=>{$('feedback').innerHTML='<p class="explain no"><strong>'+fact.title+'</strong><br>'+fact.text+'</p>';$('qa').innerHTML='<div style="margin-top:12px">'+button('readHint','朗讀線索','sound','smallbtn')+'</div>';content.scrollTop=content.scrollHeight};
  content.onclick=e=>{
   let a=e.target.closest('button');if(!a)return;let {act,choice}=a.dataset;
-  if(act==='hint')hint();
-  if(act==='readHint')speak(fact.text);
-  if(act==='readQ')speak(q.stem+q.choices.map((v,j)=>'選項'+(j+1)+'，'+v.text+'。').join(''));
-  if(act==='explain')speak(q.explanation);
+  if(act==='hint'){stop();hint()}
+  if(act==='readHint')speak(fact.text,a);
+  if(act==='readQ')speak(q.stem+'。'+q.choices.map((v,j)=>'選項'+(j+1)+'，'+v.text+'。').join(''),a);
+  if(act==='explain')speak(q.explanation,a);
   if(act==='continue'){close();return}
   if(!choice||done)return;stop();
   if(!grade(q,choice)){
@@ -154,29 +148,25 @@ function book(){
  modal('book',b.name+'圖鑑','book','<div class="guide">'+tiny(i)+'<div><div class="eyebrow">'+b.type+'</div><h3>'+b.tag+'</h3></div></div><div class="stats">'+
  stat('平均直徑',b.diameter.toLocaleString('en-US')+' 公里')+stat(i===0?'光球溫度':i>5?'氣溫（1 巴）':i===4?'日夜溫差範圍':'平均溫度',b.temp)+stat('重力加速度',b.g+' m/s²')+stat('自轉週期',b.day)+stat('公轉週期',b.year)+stat(i===0?'陽光抵達地球':i===4?'離地球平均距離':'離太陽平均距離',i===0?'約 8 分 20 秒':i===4?'384,400 公里':b.au+' AU')+'</div>'+
  '<div class="chapters">'+b.facts.map((_,j)=>'<button data-chapter="'+j+'">第 '+(j+1)+' 節</button>').join('')+'</div><div class="fact"><div class="hrow"><h3 id="factTitle"></h3>'+tool('listen','sound','朗讀這一節')+'</div><p id="factText"></p></div>'+
- '<div class="bar"><input id="scrub" aria-label="解說進度" type="range" min="0" step=".05"></div><div class="hrow"><button class="smallbtn" id="play" data-act="play"></button><span class="minor" id="time"></span>'+button('nextBeat','下一節',null,'smallbtn')+'</div>'+
+ '<div class="chapterControls">'+button('play','連續朗讀','play','smallbtn')+button('nextBeat','下一節','right','smallbtn')+'</div>'+
  '<div class="note"><p>1 AU 約為 1.496 億公里。'+(i>5?'這顆巨行星沒有可站立的固體表面，溫度及重力取大氣壓約 1 巴處的代表值。':'自轉週期以遠方恆星作為參考。')+'</p><a target="_blank" rel="noopener" href="'+b.source+'">NASA 天體資料</a></div><div class="actions">'+button('start','開始探測','scope')+button('lab','動手實驗','lab','secondary')+'</div>',630);
- const EPS=.001,BEATS=[];let TOTAL=0;
- for(let f of b.facts){const t0=TOTAL;TOTAL+=Math.max(16,Math.ceil(f.text.length/3.6)+2);BEATS.push({...f,t0,t1:TOTAL,pause:true})}
- const beatAt=tt=>{let j=0;while(j<BEATS.length-1&&tt>=BEATS[j].t1)j++;return j};
- let t=0,last=null,playing=false,skipPause=-1,show=-1,frame;
- function setPlaying(p){playing=p;if(p){if(t>=TOTAL-2*EPS)t=0;let j=beatAt(t);if(t>=BEATS[j].t1-2*EPS)skipPause=j} $('play').innerHTML=icon(p?'pause':'play')+(p?'暫停解說':t>=TOTAL-.01?'再聽一次':'播放解說')}
- function seek(tt,p){stop();t=Math.max(0,Math.min(TOTAL-EPS,tt));skipPause=-1;setPlaying(!!p);paint();if(p)speak(BEATS[beatAt(t)].text)}
- function paint(){let j=beatAt(t),b=BEATS[j];if(j!==show){show=j;$('factTitle').textContent=b.title;$('factText').textContent=b.text;[...content.querySelectorAll('[data-chapter]')].forEach((x,k)=>x.classList.toggle('active',j===k));content.querySelector('[data-act=nextBeat]').textContent=j===3?'第一節':'下一節'}
-  $('scrub').value=t;const f=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');$('time').textContent=f(t+EPS)+' / '+f(TOTAL)}
- function tick(now){const dt=last==null?0:Math.min(.1,(now-last)/1000);last=now;
-  if(playing){const j=beatAt(t),b=BEATS[j];let nt=t+dt;if(j!==skipPause&&b.pause&&nt>=b.t1-EPS){nt=b.t1-EPS;t=nt;setPlaying(false)}
-   if(nt>=TOTAL-EPS){nt=TOTAL-EPS;setPlaying(false)}
-   if(beatAt(nt)!==j){skipPause=-1;speak(BEATS[beatAt(nt)].text)}t=nt;paint()}
-  frame=requestAnimationFrame(tick)}
- $('scrub').max=TOTAL;$('scrub').oninput=e=>seek(+e.target.value,false);seek(0,false);tick(performance.now());
- content.onclick=e=>{let b=e.target.closest('button');if(!b)return;let {act,chapter}=b.dataset;
-  if(chapter!=null)seek(BEATS[+chapter].t0,false);
-  if(act==='nextBeat')seek(BEATS[(beatAt(t)+1)%4].t0,playing);
-  if(act==='listen'){if(playing){stop();setPlaying(false)}else speak(BEATS[show].text)}
-  if(act==='play'){if(playing){stop();setPlaying(false)}else{if(t>BEATS[show].t1-.02)seek(BEATS[(show+1)%4].t0,true);else seek(BEATS[show].t0,true)}}
+ const stages=b.facts;
+ let show=0;
+ function paint(){
+   $('factTitle').textContent=stages[show].title;$('factText').textContent=stages[show].text;
+   [...content.querySelectorAll('[data-chapter]')].forEach((x,k)=>x.classList.toggle('active',show===k));
+   content.querySelector('[data-act=nextBeat]').textContent=show===stages.length-1?'第一節':'下一節'
+ }
+ function narrate(a,follow=false){
+   const f=stages[show];
+   speak(f.title+'。'+f.text,a,()=>{if(dialogMode==='book'&&show+1<stages.length){show++;paint();narrate(a,true)}},follow)
+ }
+ paint();
+ content.onclick=e=>{let a=e.target.closest('button');if(!a)return;let {act,chapter}=a.dataset;
+  if(chapter!=null||act==='nextBeat'){stop();show=chapter!=null?+chapter:(show+1)%stages.length;paint()}
+  if(act==='listen')speak(stages[show].title+'。'+stages[show].text,a);
+  if(act==='play')narrate(a);
  };
- cleanup=()=>cancelAnimationFrame(frame)
 }
 function lab(tab=cur===4?1:0){
  modal('lab','太空實驗室','lab','<div id="labRoot"></div><div class="note" id="labstars" role="status"></div>',806);
@@ -188,11 +178,11 @@ let pilotCleanup=null,atControls=false;
 function pilot(){
  if(game.flying||atControls)return;
  close();endScan();game.pilot(true);
- const el=$('flightRoot');el.hidden=false;$('game').classList.add('inFlight');atControls=true;
+ const el=$('flightRoot');el.hidden=false;$('bridge').hidden=true;$('game').classList.add('inFlight');atControls=true;
  const exit=()=>{
   if(!atControls)return;
   atControls=false;stop();if(pilotCleanup)pilotCleanup();pilotCleanup=null;
-  el.hidden=true;el.replaceChildren();$('game').classList.remove('inFlight');game.pilot(false);render();center();
+  $('bridge').hidden=false;el.hidden=true;el.replaceChildren();$('game').classList.remove('inFlight');game.pilot(false);render();center();
  };
  try{pilotCleanup=window.flyMission(el,bodies[cur],cur,i=>{earn('pilot'+i);effect('win')},exit,speak)}
  catch(e){exit();toast('無法啟動飛行，請先試試實驗室。');console.warn(e)}
@@ -203,7 +193,7 @@ function log(){
  '<div class="loggrid">'+bodies.map((b,i)=>'<button class="logtile '+(count(i)===3?'done':'')+'" data-go="'+i+'">'+tiny(i)+b.name+starRow(i,3,true)+'<span class="wings '+(score['pilot'+i]?'passed':'')+'">'+(score['pilot'+i]?'✓ 已飛行':'待飛行')+'</span></button>').join('')+'</div><div class="hrow"><span class="minor">飛行徽章　'+bodies.filter((_,j)=>score['pilot'+j]).length+' / 10</span>'+button('pilot','飛向'+bodies[cur].name,'rocket','smallbtn')+'</div><h3>實驗之星</h3><div class="lablinks">'+labnames.map((n,i)=>'<button class="smallbtn" data-lab="'+i+'"><span class="'+(score['lab'+i]?'gold':'minor')+'">'+icon('star')+'</span>'+n+'</button>').join('')+'</div><div class="note"><p>進度儲存在這台裝置的瀏覽器。清除網站資料或結束無痕視窗可能會遺失進度。</p></div><div class="actions">'+button('sources','操作與來源','help','smallbtn')+button('resetProgress','重新開始',null,'smallbtn')+'</div>',660)
 }
 function sources(){
- modal('info','飛行手冊','help','<h3>先從地球出發</h3><p>拖曳星球改變觀察角度，雙指張合或滾動滑鼠滾輪就能縮放。也能用方向鍵旋轉，按 ＋ 或 － 調整遠近。</p><h3>駕駛探測船</h3><p>選擇想去的天體，按「太空飛行」，操控探測船穿越五道光環。完成旅程可收集該天體的飛行徽章。飛行是操作遊戲，想研究真實的軌道速度可以進入「實驗室」。</p><h3>收集 33 顆星</h3><p>按「開始探測」，點選星球上發光的數字。答錯可以看線索再試。找不到訊號時按「定位訊號」。在每個天體取得 3 顆星，再完成三個實驗，就能成為太陽系探險大師。</p><h3>看懂這個模型</h3><p>這是依天體貼圖製作的 3D 示意。為了容易觀察，天體大小、間距、自轉速度、光照方向和飛行時間皆經調整。畫面中的人造衛星為裝飾，訊號是任務位置。月球與星圖呈現教學位置，沒有對應即時天象。</p><p>點星球名稱旁的喇叭能朗讀文字。語音來自裝置的中文語音服務，右上方音量鍵用來切換遊戲音效。</p><div class="note"><p>科學資料與延伸閱讀</p>'+
+ modal('info','飛行手冊','help','<h3>先從地球出發</h3><p>拖曳星球改變觀察角度，雙指張合或滾動滑鼠滾輪就能縮放。也能用方向鍵旋轉，按 ＋ 或 － 調整遠近。</p><h3>駕駛探測船</h3><p>選擇想去的天體，按「太空飛行」，操控探測船穿越五道光環。完成旅程可收集該天體的飛行徽章。飛行是操作遊戲，想研究真實的軌道速度可以進入「實驗室」。</p><h3>收集 33 顆星</h3><p>按「開始探測」，點選星球上發光的數字。答錯可以看線索再試。找不到訊號時按「定位訊號」。在每個天體取得 3 顆星，再完成三個實驗，就能成為太陽系探險大師。</p><h3>看懂這個模型</h3><p>這是依天體貼圖製作的 3D 示意。為了容易觀察，天體大小、間距、自轉速度、光照方向和飛行時間皆經調整。畫面中的人造衛星為裝飾，訊號是任務位置。月球與星圖呈現教學位置，沒有對應即時天象。</p><p>按「聽介紹」就能聽導覽，再按一次就會停止。右上角的「聲音設定」可試聽裝置的中文語音、改變速度及切換遊戲音效。深空探索有另外五站、二十顆星，還能到光年地圖比較距離。</p><div class="note"><p>科學資料與延伸閱讀</p>'+
  bodies.map(b=>'<a href="'+b.source+'" target="_blank" rel="noopener">NASA '+b.name+'</a>').join('')+
  '<a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 行星參數</a><a href="https://science.nasa.gov/solar-system/temperatures-across-our-solar-system/" target="_blank" rel="noopener">NASA 溫度</a><a href="https://science.nasa.gov/moon/moon-phases/" target="_blank" rel="noopener">NASA 月相</a><a href="https://science.nasa.gov/learn/basics-of-space-flight/chapter3-4/" target="_blank" rel="noopener">NASA 軌道力學</a></div>'+
  '<div class="note"><p>地球、雲層、燈光、海陸及月球貼圖取自 <a href="https://github.com/mrdoob/three.js/tree/r160/examples/textures/planets" target="_blank" rel="noopener">Three.js r160</a>。水星 © NASA / Johns Hopkins University Applied Physics Laboratory。太陽、金星、木星、土星、天王星與海王星貼圖由 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 提供，縮圖並調色。銀河背景為 John Colosimo / ESO 的 <a href="https://www.eso.org/public/images/colosimo-130705-012/" target="_blank" rel="noopener">Milky Way</a>，已裁切及調色。以上後兩組採 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。火星影像源自 ESA/DLR/FU Berlin/G. Michael，已縮圖轉檔，圖像沿用 <a href="https://creativecommons.org/licenses/by-sa/3.0/igo/" target="_blank" rel="noopener">CC BY-SA 3.0 IGO</a>。土星環為程式繪製。</p><p>3D 引擎 <a href="THREE-LICENSE.txt" target="_blank">Three.js</a>，互動導覽與單選評分改編自 <a href="CREDITS.txt" target="_blank">VisualLearning.Skill 及 OpenMAIC</a>。</p></div>',690)
@@ -212,25 +202,26 @@ const actions={
  deep:()=>{close();if(scan)endScan();window.openDeepSpace?.()},
  home:()=>go(3),explore:()=>{if(scan)endScan();game.reset();toast('拖曳星球旋轉，點下方的天體出發。')},prev:()=>go(cur-1),next:()=>go(cur+1),
  close,start,leave:endScan,book,log,sources,lab:()=>lab(),map,pilot,locate:()=>{game.resetPins();toast('訊號已移到正面，點選發光的數字。')},
- read:()=>speaking?stop():speak(bodies[cur].name+'。'+(scan?'點選發光的數字，破解三道科學謎題。':bodies[cur].intro)),
+ read:a=>speak(bodies[cur].name+'。'+(scan?'點選發光的數字，破解三道科學謎題。':bodies[cur].intro),a),
  in:()=>game.adjust(1.23),out:()=>game.adjust(1/1.23),reset:()=>{game.reset();if(scan)game.resetPins()},
  spin:()=>{game.toggle();controls();if(scan)toast('探測期間自轉暫停，你可以拖曳星球。')},
  sound:()=>{sound=!sound;try{localStorage.setItem('orbit-sound',sound?'on':'off')}catch{}if(!sound)stop();controls();toast(sound?'已開啟音效':'已關閉音效')},
  full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('此瀏覽器不支援全螢幕，可試著橫放手機。')}},
- resetProgress:()=>modal('reset','重新開始','reset','<p>要清除這台裝置上的全部星星和徽章嗎？清除後無法復原。</p><div class="actions">'+button('log','保留紀錄')+button('confirmReset','清除進度',null,'secondary')+'</div>',450),
+ resetProgress:()=>modal('reset','重新開始','reset','<p>要清除這台裝置上的太陽系星星和徽章嗎？深空紀錄會保留。清除後無法復原。</p><div class="actions">'+button('log','保留紀錄')+button('confirmReset','清除進度',null,'secondary')+'</div>',450),
  confirmReset:()=>{score={};try{localStorage.removeItem(key)}catch{}close();endScan();go(3);toast('從地球重新出發！')}
 };
 document.addEventListener('click',e=>{
- if(atControls||document.body?.classList?.contains('deep-open'))return;
+ if(atControls)return;
  const el=e.target.closest('button');if(!el||el.disabled)return;
  const {act,go:to,pin,lab:index}=el.dataset;
+ if(document.body?.classList?.contains('deep-open')&&!['sound','full'].includes(act))return;
  if(game.flying && !['sound','full'].includes(act))return;
  if(to!=null)return go(+to);
  if(pin!=null){effect('pin');return ask(+pin)}
  if(index!=null)return lab(+index);
  if(!Object.hasOwn(actions,act))return;
- if(act!=='sound'&&act!=='start')effect();
- actions[act]()
+ if(!['sound','start','read','full'].includes(act))effect();
+ actions[act](el)
 });
 document.addEventListener('keydown',e=>{
  if(atControls||document.body?.classList?.contains('deep-open')||panel.open||game.flying||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -241,6 +232,6 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 addEventListener('resize',center);
-if('speechSynthesis'in window)speechSynthesis.getVoices();
+
 render();center();
 })();

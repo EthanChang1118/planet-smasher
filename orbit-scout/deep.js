@@ -3,19 +3,15 @@
  const bodies=window.deepBodies,root=document.getElementById('deepRoot'),key='orbit-scout.deep.v1';
  const total=bodies.reduce((v,d)=>v+d.quiz.length,0);
  let progress={},dest=0,renderer=null,active=false,showLabels=false,chapter=0,quizIndex=0,finished=false,failed=new Set(),speed=1;
- let speaking=false,voiceSerial=0;
+ const ui=window.orbitUI,ico=ui.icon;
  const $=id=>document.getElementById(id),d=()=>bodies[dest],qkey=(i,j)=>bodies[i].id+'-'+j;
  function load(){try{let p=JSON.parse(localStorage.getItem(key)||'{}');progress=p&&typeof p==='object'?p:{}}catch{progress={}}}load();
  const count=i=>bodies[i].quiz.filter((q,j)=>progress[qkey(i,j)]===true).length;
  const score=()=>bodies.reduce((v,b,i)=>v+count(i),0);
  const starRow=i=>'★'.repeat(count(i))+'☆'.repeat(bodies[i].quiz.length-count(i));
  function mark(i,j){progress[qkey(i,j)]=true;try{localStorage.setItem(key,JSON.stringify(progress))}catch{}refresh()}
- function stopVoice(){voiceSerial++;speaking=false;try{speechSynthesis.cancel()}catch{}}
- function say(t){
-   if(speaking){stopVoice();return}
-   stopVoice();if(!('speechSynthesis'in window)){return}
-   try{let u=new SpeechSynthesisUtterance(t.replace(/M87/g,'M 八七').replace(/M51/g,'M 五一').replace(/M31/g,'M 三一').replace(/A\*/g,'A 星'));u.lang='zh-TW';let vs=speechSynthesis.getVoices();let v=vs.find(x=>/zh[-_]TW/i.test(x.lang))||vs.find(x=>/^zh/i.test(x.lang));if(v)u.voice=v;u.rate=.92;let token=voiceSerial;speaking=true;u.onend=u.onerror=()=>{if(token===voiceSerial)speaking=false};speechSynthesis.speak(u)}catch{speaking=false}
- }
+ function stopVoice(){window.orbitVoice?.stop()}
+ function say(text,button){return window.orbitVoice?.read(text,button)}
  const btn=(act,txt,cls='smallbtn',other='')=>'<button type="button" class="'+cls+'" data-deep="'+act+'" '+other+'>'+txt+'</button>';
  // Small generated previews of the five distinct models.
  function mini(canvas,b){
@@ -42,14 +38,15 @@
  }
  function refresh(){
    if(!active)return;
-   $('deepScore').textContent='★ '+score()+' / '+total;
-   $('deepScore').setAttribute('aria-label','深空探險紀錄 '+score()+' / '+total+' 顆星');
+   ui.header();
    root.querySelectorAll('[data-dest]').forEach(el=>{let i=Number(el.dataset.dest);el.classList.toggle('active',i===dest);el.classList.toggle('done',count(i)===bodies[i].quiz.length);el.setAttribute('aria-pressed',String(i===dest));el.querySelector('small').textContent=count(i)===bodies[i].quiz.length?'✓ 已完成':count(i)+' / '+bodies[i].quiz.length+' 顆星'});
    $('deepStatus').innerHTML='<b>'+starRow(dest)+'</b>　'+(count(dest)===d().quiz.length?'已獲得深空徽章':'探測任務 '+count(dest)+' / '+d().quiz.length);
  }
  function render(){
    const b=d();
-   $('deepCopy').innerHTML='<div class="deepKicker">'+b.en+'　·　'+b.type+'</div><div class="deepTitle"><h1>'+b.name+'</h1>'+btn('read','♪','deepRead','aria-label="朗讀介紹" title="朗讀介紹"')+'</div><p class="deepIntro">'+b.intro+'</p><div class="deepMetrics"><div><small>'+(b.dist?'與地球的距離':'太陽系所在位置')+'</small><strong>'+b.distText+'</strong></div><div><small>'+b.metricLabel+'</small><strong>'+b.metric+'</strong></div></div><div class="deepActions">'+btn('quiz',count(dest)===b.quiz.length?'再次挑戰':count(dest)?'繼續探測':'開始探測','primary')+btn('book','知識圖鑑','secondary')+btn('labels',showLabels?'隱藏標記':'找找看','secondary','id="deepFind"')+'</div><div class="deepStatus" id="deepStatus"></div>';
+   $('deepCopy').innerHTML='<div class="fresh">'+ui.heading(b,true)+'<p>'+b.intro+'</p>'+ui.stats([[b.dist?'距離地球':'太陽系的位置',b.distText,'distance'],[b.metricLabel,b.metric,'spark']])+
+    '<div class="actions">'+btn('quiz',ico('find')+(count(dest)===b.quiz.length?'再次挑戰':count(dest)?'繼續探測':'開始探測'),'primary')+btn('book',ico('book')+'知識圖鑑','secondary')+'</div></div>';
+   $('deepCopy').scrollTop=0;
    $('deepLabels').innerHTML=b.markers.map((m,i)=>'<span class="deepMarker" data-m="'+i+'">'+m[0]+'</span>').join('');
    $('deepLabels').hidden=!showLabels;renderer.labels(showLabels);renderer.select(b);refresh();
    const a=root.querySelector('[data-dest="'+dest+'"]');a?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
@@ -58,32 +55,39 @@
  function open(){
    if(active)return;
    load();active=true;dest=0;chapter=0;showLabels=false;root.hidden=false;document.body.classList.add('deep-open');$('game').inert=true;
-   root.innerHTML='<canvas class="deepSky" id="deepSky" aria-hidden="true"></canvas><div class="deepHeader"><div class="deepBrand"><button class="deepBack" data-deep="back" aria-label="返回太陽系">‹ <span>太陽系</span></button><div><b>深空探索</b><small>ORBIT SCOUT</small></div></div><div class="deepHeaderRight">'+btn('distance','光年地圖','deepTop')+btn('log','★ 0 / '+total,'deepTop deepScore','id="deepScore"')+'</div></div><div class="deepMain"><section class="deepCopy" id="deepCopy"></section><section class="deepStage" id="deepStage" aria-label="拖曳旋轉與雙指縮放深空模型"><div class="deepLabels" id="deepLabels" hidden></div><div id="deepModelLabel" class="deepModelLabel">3D 科學示意模型</div><div class="deepTools">'+btn('zoomIn','＋','','aria-label="放大"')+btn('zoomOut','−','','aria-label="縮小"')+btn('reset','↺','','aria-label="重設視角"')+btn('spin','Ⅱ','','id="deepSpin" aria-label="暫停轉動"')+'</div><span class="deepSceneTip">拖曳旋轉 · 雙指或滾輪縮放</span></section></div><div class="deepDock" id="deepDock" aria-label="選擇深空目的地"></div><dialog class="deepDialog" id="deepDialog" aria-labelledby="deepDlgTitle"><div class="sheet"><div class="hd"><h2 id="deepDlgTitle"></h2>'+btn('close','×','round','aria-label="關閉"')+'</div><div id="deepDialogBody" class="deepDialogBody"></div></div></dialog>';
+   root.innerHTML='<div class="sky"></div><canvas class="deepSky" id="deepSky" aria-hidden="true"></canvas>'+
+     '<section class="deepCopy" id="deepCopy"></section>'+
+     '<section class="deepStage" id="deepStage" aria-label="拖曳旋轉與雙指縮放深空模型"><div class="deepLabels" id="deepLabels" hidden></div></section>'+
+     '<div class="deepTools rail">'+btn('zoomIn',ico('plus'),'','aria-label="放大" title="放大"')+btn('zoomOut',ico('minus'),'','aria-label="縮小" title="縮小"')+btn('reset',ico('reset'),'','aria-label="重設視角" title="重設視角"')+btn('spin',ico('pause'),'','id="deepSpin" aria-label="暫停轉動"')+'</div>'+
+     '<div id="deepExtras">'+btn('labels',ico('find')+'找找看','smallbtn','id="deepFind" aria-pressed="false"')+btn('distance',ico('distance')+'光年地圖','smallbtn')+'</div>'+
+     '<div class="dock deepFoot">'+btn('prevDest',ico('left'),'side','aria-label="上一個天體"')+'<div class="deepDock" id="deepDock" aria-label="選擇深空目的地"></div>'+btn('nextDest',ico('right'),'side','aria-label="下一個天體"')+'</div>'+
+     '<span id="deepModelLabel" class="deepModelLabel">3D 科學示意模型</span><div class="deepStatus" id="deepStatus"></div>'+
+     '<dialog class="deepDialog" id="deepDialog" aria-labelledby="deepDlgTitle"><div class="sheet"><div class="hd"><h2 id="deepDlgTitle"></h2>'+btn('close',ico('close'),'round','aria-label="關閉"')+'</div><div id="deepDialogBody" class="deepDialogBody"></div></div></dialog>';
    $('deepDock').innerHTML=bodies.map((b,i)=>'<button class="deepStop" data-dest="'+i+'"><canvas class="deepMini" aria-hidden="true"></canvas><span>'+b.name+'<small></small></span></button>').join('');
    root.querySelectorAll('.deepMini').forEach((c,i)=>mini(c,bodies[i]));
    $('deepDialog').addEventListener('cancel',e=>{e.preventDefault();closeDialog()});
    $('deepDialog').addEventListener('click',e=>{if(e.target===$('deepDialog'))closeDialog()});
    renderer=createDeepRenderer($('deepStage'),$('deepLabels'),soft=>{$('deepModelLabel').textContent=soft?'相容模式 · 科學示意':'3D 科學示意模型'});
-   $('deepSpin').textContent=renderer.spinning?'Ⅱ':'▶';$('deepSpin').setAttribute('aria-label',renderer.spinning?'暫停轉動':'繼續轉動');
+   $('deepSpin').innerHTML=ico(renderer.spinning?'pause':'play');$('deepSpin').setAttribute('aria-label',renderer.spinning?'暫停轉動':'繼續轉動');
    drawSky();render();window.addEventListener('resize',drawSky);
  }
  function close(){
-   if(!active)return;closeDialog();stopVoice();renderer?.dispose();renderer=null;window.removeEventListener('resize',drawSky);root.replaceChildren();root.hidden=true;active=false;$('game').inert=false;document.body.classList.remove('deep-open');document.querySelector('#game nav [data-act="deep"]')?.focus({preventScroll:true})
+   if(!active)return;closeDialog();stopVoice();renderer?.dispose();renderer=null;window.removeEventListener('resize',drawSky);root.replaceChildren();root.hidden=true;active=false;$('game').inert=false;document.body.classList.remove('deep-open');ui.header()
  }
  function closeDialog(){stopVoice();const panel=$('deepDialog');if(panel?.open)panel.close()}
  function modal(title,content){const panel=$('deepDialog');stopVoice();$('deepDlgTitle').textContent=title;$('deepDialogBody').innerHTML=content;if(!panel.open)panel.showModal();$('deepDialogBody').scrollTop=0}
  function book(){
    const b=d(),f=b.facts[chapter];
-   modal(b.name+' · 知識圖鑑','<div class="deepKicker">'+b.type+'</div><div class="deepChapters">'+b.facts.map((_,i)=>btn('chapter','第 '+(i+1)+' 節',i===chapter?'active':'','data-ch="'+i+'"')).join('')+'</div><div class="deepFact"><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div><div class="deepActions">'+btn('listen','朗讀這一節','secondary')+btn('nextChapter',chapter===b.facts.length-1?'回到第一節':'下一節','secondary')+btn('quiz','開始探測','primary')+'</div><p class="deepNote">3D 模型用於比較結構，沒有依真實比例呈現。星星、氣體和塵埃的分布、視角、明暗和動畫速度為教學示意；黑洞亮弧是近似的重力透鏡效果。</p><div class="deepSources">'+b.sources.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener noreferrer">'+s[0]+' ↗</a>').join('')+'</div>')
+   modal(b.name+' · 知識圖鑑','<div class="deepKicker">'+b.type+'　·　'+b.distText+'　·　'+b.metricLabel+' '+b.metric+'</div><div class="deepChapters">'+b.facts.map((_,i)=>btn('chapter','第 '+(i+1)+' 節',i===chapter?'active':'','data-ch="'+i+'"')).join('')+'</div><div class="deepFact"><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div><div class="deepActions">'+btn('listen',ico('wave')+'朗讀這一節','secondary')+btn('nextChapter',chapter===b.facts.length-1?'回到第一節':'下一節','secondary')+btn('quiz','開始探測','primary')+'</div><p class="deepNote">3D 模型用於比較結構，沒有依真實比例呈現。星星、氣體和塵埃的分布、視角、明暗和動畫速度為教學示意；黑洞亮弧是近似的重力透鏡效果。</p><div class="deepSources">'+b.sources.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener noreferrer">'+s[0]+' ↗</a>').join('')+'</div>')
  }
  function beginQuiz(){let j=d().quiz.findIndex((q,i)=>!progress[qkey(dest,i)]);quizIndex=j<0?0:j;finished=false;failed=new Set();quiz()}
  function quiz(){
    let b=d(),q=b.quiz[quizIndex];
-   modal(b.name+' · 探測任務','<div class="deepQuizProgress">訊號 '+(quizIndex+1)+' / '+b.quiz.length+'　·　'+starRow(dest)+'</div><h3>'+q[0]+'</h3><div class="deepChoices">'+q[1].map((s,i)=>btn('answer','<span>'+String.fromCharCode(65+i)+'</span>'+s,'','data-choice="'+i+'"')).join('')+'</div><div id="deepFeedback" aria-live="polite"></div><div class="deepActions" id="deepQuizActions">'+btn('hint','查看線索','secondary')+btn('readQuiz','朗讀題目','smallbtn')+'</div>');
+   modal(b.name+' · 探測任務','<div class="deepQuizProgress">訊號 '+(quizIndex+1)+' / '+b.quiz.length+'　·　'+starRow(dest)+'</div><h3>'+q[0]+'</h3><div class="deepChoices">'+q[1].map((s,i)=>btn('answer','<span>'+String.fromCharCode(65+i)+'</span>'+s,'','data-choice="'+i+'"')).join('')+'</div><div id="deepFeedback" aria-live="polite"></div><div class="deepActions" id="deepQuizActions">'+btn('hint','查看線索','secondary')+btn('readQuiz',ico('wave')+'朗讀題目','smallbtn')+'</div>');
  }
  function hint(){
    let q=d().quiz[quizIndex],f=d().facts[q[3]];
-   $('deepFeedback').innerHTML='<div class="deepFeedback"><strong>'+f[0]+'</strong><p>'+f[1]+'</p></div>'; $('deepDialogBody').scrollTop=$('deepDialogBody').scrollHeight
+   $('deepFeedback').innerHTML='<div class="deepFeedback"><strong>'+f[0]+'</strong><p>'+f[1]+'</p>'+btn('readHint','朗讀線索')+'</div>'; $('deepDialogBody').scrollTop=$('deepDialogBody').scrollHeight
  }
  function answer(i){
    const q=d().quiz[quizIndex],choices=[...root.querySelectorAll('[data-choice]')];if(finished||failed.has(i)||!choices[i])return;stopVoice();
@@ -112,15 +116,15 @@
    if(b.dataset.dest!=null){select(+b.dataset.dest);return}
    switch(b.dataset.deep){
      case 'back':close();break;case 'close':closeDialog();break;
-     case 'read':say(d().name+'。'+d().intro);break;
-     case 'labels':showLabels=!showLabels;$('deepLabels').hidden=!showLabels;renderer.labels(showLabels);$('deepFind').textContent=showLabels?'隱藏標記':'找找看';break;
+     case 'read':say(d().name+'。'+d().intro,b);break;
+     case 'labels':showLabels=!showLabels;$('deepLabels').hidden=!showLabels;renderer.labels(showLabels);$('deepFind').innerHTML=ico('find')+(showLabels?'隱藏標記':'找找看');$('deepFind').setAttribute('aria-pressed',String(showLabels));break;
      case 'zoomIn':renderer.adjust(1.22);break;case 'zoomOut':renderer.adjust(1/1.22);break;
-     case 'reset':renderer.reset();break;case 'spin':{let s=renderer.toggle();$('deepSpin').textContent=s?'Ⅱ':'▶';$('deepSpin').setAttribute('aria-label',s?'暫停轉動':'繼續轉動');break}
+     case 'reset':renderer.reset();break;case 'spin':{let s=renderer.toggle();$('deepSpin').innerHTML=ico(s?'pause':'play');$('deepSpin').setAttribute('aria-label',s?'暫停轉動':'繼續轉動');break}
      case 'book':chapter=0;book();break;case 'chapter':chapter=+b.dataset.ch;book();break;
-     case 'nextChapter':chapter=(chapter+1)%d().facts.length;book();break;case 'listen':say(d().facts[chapter].join('。'));break;
-     case 'quiz':beginQuiz();break;case 'hint':hint();break;case 'answer':answer(+b.dataset.choice);break;
-     case 'readQuiz':{let q=d().quiz[quizIndex];say(q[0]+q[1].map((s,i)=>'。選項 '+(i+1)+'，'+s).join(''));break}
-     case 'readAnswer':say(d().quiz[quizIndex][4]);break;case 'nextQuiz':nextQuiz();break;case 'nextDest':select((dest+1)%bodies.length);break;
+     case 'nextChapter':chapter=(chapter+1)%d().facts.length;book();break;case 'listen':say(d().facts[chapter].join('。'),b);break;
+     case 'quiz':beginQuiz();break;case 'hint':stopVoice();hint();break;case 'readHint':say(d().facts[d().quiz[quizIndex][3]][1],b);break;case 'answer':answer(+b.dataset.choice);break;
+     case 'readQuiz':{let q=d().quiz[quizIndex];say(q[0]+q[1].map((s,i)=>'。選項 '+(i+1)+'，'+s).join(''),b);break}
+     case 'readAnswer':say(d().quiz[quizIndex][4],b);break;case 'nextQuiz':nextQuiz();break;case 'prevDest':select((dest+bodies.length-1)%bodies.length);break;case 'nextDest':select((dest+1)%bodies.length);break;
      case 'log':log();break;case 'logDest':select(+b.dataset.to);break;case 'distance':distance();break;case 'speed':speed=+b.dataset.speed;distance();break;
    }
  });
@@ -133,5 +137,5 @@
    if(e.key==='-')renderer.adjust(1/1.22)
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stopVoice()});
- window.openDeepSpace=open;window.deepSpaceScore=()=>({score:score(),total});
+ window.orbitDeep={close,log,reset:()=>renderer?.reset()};window.openDeepSpace=open;window.deepSpaceScore=()=>({score:score(),total});
 })();

@@ -18,6 +18,12 @@ function layout(){
  R=mobile?Math.min(W*.39,Math.max(80,(H-415)*.437),H*.207):Math.min(H*.313,W*.222);
  if(mobile&&H<715){Y=H*.344;R=Math.min(W*.34,H*.169)}
  if(short)R=Math.min(H*.303,W*.204);
+ let rect=$('arena')?.getBoundingClientRect?.();
+ if(rect?.width&&rect?.height&&Number.isFinite(rect.left)){
+   X=rect.left+rect.width/2;Y=rect.top+rect.height/2;
+   R=Math.min(rect.width*.415,rect.height*.465);
+   mobile=H>=W*1.09||W<=600&&H>W*.96;
+ }
  if(piloting){X=W*.5;Y=H*.42;R=Math.min(W,H)*.21}
  if(gl){gl.setSize(W,H,false);Object.assign(camera,{left:0,right:W,top:H,bottom:0});camera.updateProjectionMatrix()}
  bg.width=Math.round(W*px);bg.height=Math.round(H*px);g.setTransform(px,0,0,px,0,0);
@@ -190,7 +196,7 @@ function loadImage(key,url,cb){
  };x.src=window.assetURL?window.assetURL(url):url;
 }
 function reset(){
- pitch=idx===7?.38:idx===3?.30:.145;
+ pitch=idx===7?.38:idx===3?.28:.145;
  angle=[0,2.2,2.2,2.74,4.71,1.9,2.85,.8,2,2][idx];target=1;vel=0;hold=performance.now()+2800;
 }
 function select(i){
@@ -243,6 +249,8 @@ function update(t){
  let mx=X+R*1.205,my=Y-R*.819,mr=R*.133,showMoon=idx===3&&zoom<1.22&&!scanning&&!flying&&mx+mr<W-6;
  if(mobile){mx=X+R*.938;my=Y-R*.825;mr=R*.122;showMoon=idx===3&&!flying&&zoom<1.07&&!scanning&&mx+mr<W}
  if(piloting)showMoon=false;
+ if(!piloting&&mobile){mx=X+Math.min(R*1.04,W*.35);my=Y-R*.67;mr=Math.min(R*.125,W*.045);showMoon=idx===3&&!flying&&zoom<1.08&&!scanning&&mx+mr<W-4&&R>=94}
+
  let link=$('moonLink');link.hidden=!showMoon;
  if(showMoon){link.style.left=mx+'px';link.style.top=my+'px';link.style.setProperty('--mr',mr+'px')}
  if(gl){
@@ -251,12 +259,12 @@ function update(t){
   saturn.rotation.x=pitch-Math.PI/2; saturn.material.uniforms.rad.value=r;
   mat.uniforms.tm.value=reduced?0:time;
   moon.visible=showMoon&&!!textures[4];moon.position.set(mx,H-my,0);moon.scale.setScalar(mr);moon.rotation.y=4.71;
-  loop.visible=probe.visible=!piloting&&!flying&&!scanning&&idx!==7&&idx!==0&&zoom<1.34;
+  loop.visible=probe.visible=!mobile&&!piloting&&!flying&&!scanning&&idx!==7&&idx!==0&&zoom<1.34;
   let a=(reduced?0:time*.024)+2.35;loop.position.set(X,H-Y,0);loop.scale.setScalar(r);
   let vx=Math.cos(a)*1.57,vy=Math.sin(a)*.48;
   probe.position.set(X+r*(vx*Math.cos(.29)-vy*Math.sin(.29)),H-Y+r*(vx*Math.sin(.29)+vy*Math.cos(.29)),r*(1.41*Math.sin(a)));
   probe.rotation.set(.46,-.5,.36+Math.sin(a)*.13);probe.scale.setScalar(r*.108);
-  if(probe.position.x-r*.2<W*.344&&!mobile)probe.visible=false;
+  if(probe.position.x-r*.2<W*.405&&!mobile)probe.visible=false;
   gl.render(scene,camera)
  }else{
   let key=[idx,Math.round(r*10),angle.toFixed(4),pitch.toFixed(4),showMoon].join('/');if(key===lastDraw){project(r);return}lastDraw=key;sc.clearRect(0,0,W,H);sc.save();
@@ -288,6 +296,7 @@ try{initialize()}catch(error){console.info('Software globe mode',error);useSoftw
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();useSoftware()});
 for(let i=0;i<bodies.length;i++){let el=document.createElement('canvas');el.width=el.height=144;thumbs.push(el)}
 layout();select(3);addEventListener('resize',layout);
+if(typeof ResizeObserver!=='undefined'&&$('arena')?.nodeType){new ResizeObserver(()=>{if(!document.body.classList.contains('deep-open'))layout()}).observe($('arena'))}
 for(const i of [3,4,0,1,2,5,6,7,8,9])loadImage(i,'img/'+bodies[i].id+'.jpg');
 loadImage('clouds','img/clouds.png');loadImage('water','img/water.jpg');loadImage('lights','img/night.png');
 window.spaceGame={fly,reset,setScan,adjust:z=>adjust(target*z),pilot:on=>{piloting=on;zoom=target=1;vel=0;layout()},get spinning(){return spinning},get flying(){return !!flying},toggle:()=>spinning=!spinning,

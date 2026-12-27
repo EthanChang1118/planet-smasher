@@ -2,42 +2,48 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050916"><title>星際探險隊 · 3D 太陽系</title>
+<meta name="theme-color" content="#050916"><title>星際探險隊 · 3D 宇宙探索</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='13' fill='%23ffdb66'/%3E%3Cellipse cx='20' cy='20' rx='20' ry='4' fill='none' stroke='%237ccfff' stroke-width='2' transform='rotate(-29 20 20)'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="screen.css">
 <link rel="stylesheet" href="deep.css?v=3">
+<link rel="stylesheet" href="cockpit.css?v=4">
 </head>
 <body>
+<header id="bridge">
+ <button class="brand" data-act="home" aria-label="星際探險隊，返回地球">
+ <svg viewBox="0 0 58 58" aria-hidden="true"><defs>
+ <linearGradient id="brandG" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#ccfff6"/><stop offset=".45" stop-color="#5df6dd"/><stop offset="1" stop-color="#4c94ff"/></linearGradient>
+ </defs><g transform="rotate(41 28 27)"><path d="m17 35-5 7-3-2 1-12 8-7m20 14 5 7 3-2-1-12-8-7" fill="#58bdfc"/>
+ <path d="M27.5 2C15 11 14 28 19 38h17C41 28 40 11 27.5 2" fill="url(#brandG)"/><path d="M19 42h17M21 46h13" stroke="#aafdee" stroke-width="2.1" stroke-linecap="round"/><path d="M24 49h7l-3.5 8z" fill="#ffce70"/>
+ <circle cx="27.5" cy="21" r="6" fill="#091f40" stroke="#fafaff" stroke-width="2.1"/></g><path d="M10 3l1.9 5.8L18 11l-6.1 2L10 19l-2-6-6-2 6-2.2zM47 36l1.4 4.6L53 42l-4.6 1.5L47 48l-1.5-4.5L41 42l4.5-1.4z" fill="#ffda7b"/></svg>
+ <span>星際探險隊<small>ORBIT SCOUT</small></span></button>
+ <nav aria-label="探索模式">
+ <button data-act="explore" class="active"><i data-glyph="earth"></i>星球探索</button>
+ <button data-act="deep"><i data-glyph="galaxy"></i>深空探索</button>
+ <button data-act="pilot"><i data-glyph="rocket"></i>太空飛行</button>
+ <button data-act="map"><i data-glyph="orbit"></i>太陽系圖</button>
+ <button data-act="lab"><i data-glyph="lab"></i>實驗室</button>
+ </nav>
+ <div class="toptools">
+ <button class="progress" id="baseScore" data-act="log" aria-label="我的探險紀錄"><i data-glyph="star"></i><b id="points">0</b><span>/ 33</span></button>
+ <button class="progress" id="routeScore" hidden></button>
+ <button class="round" data-act="audio" aria-label="聲音設定" title="聲音設定"><i data-glyph="settings"></i></button>
+ <button class="round" data-act="full" aria-label="全螢幕" title="全螢幕"><i data-glyph="full"></i></button>
+ </div>
+</header>
 <main id="game">
 <div class="sky"></div><canvas id="stars" aria-hidden="true"></canvas>
 <div id="world" aria-label="3D 天體觀測區，拖曳可旋轉，滾輪或雙指可縮放"><canvas id="space"></canvas><canvas id="soft" hidden></canvas></div>
 <div id="moonLink" hidden><button id="moonJump" aria-label="飛到月球">月球</button></div>
 <div id="signals" hidden></div>
-<header>
- <button class="brand" data-act="home" aria-label="星際探險隊，返回地球">
- <svg viewBox="0 0 64 60" width="55" height="52" aria-hidden="true"><g transform="rotate(-32 30 31)">
- <circle cx="30" cy="31" r="19" fill="#ffda68"/><ellipse cx="30" cy="31" rx="31" ry="7.5" stroke="#070e1f" fill="none" stroke-width="7" stroke-dasharray="72 140" stroke-dashoffset="-1"/><path d="M11 25C-5 27 -8 38 30 38S65 27 49 25" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/><path d="M20 21q6-6 15-4" fill="none" stroke="#fff4c9" stroke-width="3.2" stroke-linecap="round"/></g><path d="m51 0 2.2 6.6L60 9l-6.8 2.4L51 18l-2.2-6.6L42 9l6.8-2.4zM10 6l1.2 3.7L15 11l-3.8 1.3L10 16l-1.2-3.7L5 11l3.8-1.3z" fill="#ffe27e"/></svg>
- <span>星際探險隊<small>ORBIT SCOUT</small></span></button>
- <nav aria-label="探索模式">
- <button data-act="explore" class="active"><i data-i="planet"></i>星球探索</button>
- <button data-act="pilot"><i data-i="rocket"></i>太空飛行</button>
- <button data-act="map"><i data-i="orbit"></i>太陽系圖</button>
- <button data-act="lab"><i data-i="lab"></i>實驗室</button>
- <button data-act="deep"><i data-i="star"></i>深空探索</button>
- </nav>
- <div class="toptools">
- <button class="progress" data-act="log" aria-label="我的探險紀錄"><i data-i="star"></i><b id="points">0</b><span>/ 33</span></button>
- <button class="round" data-act="sound" aria-label="切換遊戲音效" title="音效"><i data-i="sound"></i></button>
- <button class="round" data-act="full" aria-label="全螢幕" title="全螢幕"><i data-i="full"></i></button>
- </div>
-</header>
+<div id="arena" aria-hidden="true"></div>
 <section id="copy"></section>
-<div id="instruments">
+<div id="instruments" class="rail">
  <button data-act="in" aria-label="放大" title="放大"><i data-i="plus"></i></button><button data-act="out" aria-label="縮小" title="縮小"><i data-i="minus"></i></button>
  <button data-act="reset" aria-label="重設視角" title="重設視角"><i data-i="reset"></i></button>
  <button data-act="spin" title="暫停自轉" aria-label="暫停自轉"><i data-i="pause"></i></button>
 </div>
-<div id="tip"></div>
+<div id="tip"></div><button data-act="sound" hidden></button>
 <div class="dock">
  <button class="side" data-act="prev" aria-label="上一個天體"><i data-i="left"></i></button>
  <div id="list" aria-label="選擇天體"></div>
@@ -50,6 +56,19 @@
 <div id="flightRoot" hidden></div>
 </main>
 <section id="deepRoot" aria-label="深空探索" hidden></section>
-<script src="three.min.js"></script><script src="data.js"></script><script src="lesson.js"></script><script src="labs.js"></script><script src="map.js"></script><script src="universe.js?v=2"></script><script src="flight.js"></script><script src="deep-data.js?v=2"></script><script src="deep-render.js?v=3"></script><script src="deep.js?v=2"></script><script src="game.js?v=2"></script>
+<dialog id="audioPanel" aria-labelledby="soundTitle"><div class="sheet">
+<div class="hd"><h2 id="soundTitle"><i data-glyph="wave"></i>聲音設定</h2><button class="round" id="voiceClose" aria-label="關閉"><i data-glyph="close"></i></button></div>
+<div class="soundBody">
+<label for="voiceList">中文導覽聲音</label>
+<select id="voiceList"></select>
+<p id="voiceSource" class="minor"></p>
+<h3>朗讀速度</h3>
+<div class="speeds"><button data-rate-choice="0.82">慢一點</button><button data-rate-choice="1">正常</button><button data-rate-choice="1.12">快一點</button></div>
+<button class="primary" id="previewVoice"><i data-glyph="wave"></i>試聽聲音</button>
+<div class="effectSetting"><strong>遊戲音效</strong><button id="soundEffects" role="switch" aria-checked="true" aria-label="遊戲音效"><span></span></button></div>
+<button class="smallbtn" id="showInstructions"><i data-glyph="info"></i>操作說明與資料來源</button>
+</div></div></dialog>
+<div id="voiceAlert" hidden role="status"></div>
+<script src="three.min.js"></script><script src="data.js"></script><script src="lesson.js"></script><script src="labs.js?v=4"></script><script src="map.js"></script><script src="universe.js?v=4"></script><script src="flight.js?v=4"></script><script src="deep-data.js?v=2"></script><script src="deep-render.js?v=4"></script><script src="guide.js?v=4"></script><script src="speech-text.js?v=4"></script><script src="narrator.js?v=4"></script><script src="bridge.js?v=4"></script><script src="deep.js?v=4"></script><script src="game.js?v=4"></script>
 </body>
 </html>

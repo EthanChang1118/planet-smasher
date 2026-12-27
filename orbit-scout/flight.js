@@ -65,11 +65,12 @@ window.flyMission=function(el,body,index,onWin,onClose,speak){
   main.focus({preventScroll:true})
  }
  function start(){
+  window.orbitVoice?.stop();
   if(mode!=='pause'){step=progress=wait=attempt=0;x=tx=0;y=ty=.74;score();output.textContent='拖曳或按方向鍵，對準金色光環'}
   show('run')
  }
  function toggle(){if(mode==='pause')start();else if(mode==='run')show('pause')}
- main.onclick=start;pause.onclick=toggle;$('[data-say]').onclick=()=>speak?.($('p').textContent);
+ main.onclick=start;pause.onclick=toggle;$('[data-say]').onclick=()=>speak?.($('p').textContent,$('[data-say]'));
  $('[data-exit]').onclick=$('[data-back]').onclick=()=>onClose();
  function steer(e){
   const r=cv.getBoundingClientRect();tx=limit((e.clientX-r.left-cx)/u,-1,1);ty=limit((e.clientY-r.top-cy)/u,-.79,.93)
