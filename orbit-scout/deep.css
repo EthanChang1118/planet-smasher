@@ -21,6 +21,8 @@
 .deepMetrics strong{font-size:clamp(14px,1.4vw,20px);line-height:1.28;color:#f5f8ff}
 .deepActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .deepActions button{min-height:47px;padding:0 16px;border-radius:13px;font-size:15px;white-space:nowrap}
+.deepCopy>.deepActions{width:100%}
+.deepCopy>.deepActions button{flex:1 1 0;min-width:0;padding-inline:9px}
 .deepStatus{font-size:13px;color:#a8bed8}.deepStatus b{color:#ffda68;letter-spacing:.12em}
 .deepStage{position:relative;min-width:0;height:100%;min-height:0;touch-action:none;cursor:grab;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at center,#192b461f,transparent 62%)}
 .deepStage:active{cursor:grabbing}.deepCanvas{position:absolute;width:100%;height:100%;inset:0;display:block}
@@ -95,6 +97,7 @@
  .deepKicker{font-size:11px}.deepIntro{font-size:14px;line-height:1.48;max-width:31em}
  .deepMetrics{padding:6px 0;gap:6px;width:100%}.deepMetrics small{font-size:10px}.deepMetrics strong{font-size:14px}
  .deepActions{justify-content:center;gap:6px}.deepActions button{min-height:40px;height:40px;font-size:14px;padding-inline:13px}
+ .deepCopy>.deepActions button{padding-inline:6px;font-size:13px}
  .deepStatus{font-size:11px}.deepSceneTip{font-size:11px;bottom:0}.deepModelLabel{font-size:10px}
  .deepTools{right:2px;gap:3px}.deepTools button{width:33px;height:33px;font-size:17px}
  .deepDock{border-radius:16px;gap:4px;padding:5px 6px;min-height:67px}

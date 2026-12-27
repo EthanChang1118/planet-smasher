@@ -12,8 +12,9 @@
      let color=neb?[1,.31,.55]:hot?[.44+.2*rnd(),.65+.2*rnd(),1]:[1,.72+.26*rnd(),.48+.32*rnd()];
      if(w>.8&&!neb)color=[1,.86,.66];
      const giant=rnd()<.040;
-     put(x,y,z,...color,giant?3.5+rnd()*2.1:.66+rnd()*1.0,(giant?.7:.27+.38*rnd())*(.56+.44*w));
-     if(rnd()<.12||neb)put(x,y,z,...color,neb?4+rnd()*6:5+rnd()*9,neb?.14:.027+.045*w);
+     put(x,y,z,...color,giant?3.1+rnd()*2.2:.85+rnd()*1.14,(giant?.79:.36+.44*rnd())*(.68+.32*w));
+     // Soft emission from dense unresolved stars and ionized gas in the arms.
+     if(rnd()<.26||neb)put(x,y,z,...color,neb?6+rnd()*7:7+rnd()*12,neb?.14:.056+.102*w);
    };
    if(kind==='elliptical'){
      for(let i=0;i<n;i++){
@@ -62,8 +63,8 @@
  const pointFrag=`
  varying vec3 vColor;varying float vA;
  void main(){float d=length(gl_PointCoord-vec2(.5))*2.;if(d>1.)discard;
- float core=exp(-d*d*10.);float halo=pow(max(0.,1.-d),2.6);
- gl_FragColor=vec4(vColor,(.68*core+.32*halo)*vA);}
+ float core=exp(-d*d*6.2);float halo=pow(max(0.,1.-d),1.9);
+ gl_FragColor=vec4(vColor,(.72*core+.28*halo)*vA);}
  `;
  const holeVertex=`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
  // Inclined disk plus analytic lensing arcs; not numerical general relativity.
@@ -74,8 +75,8 @@
  vec3 disk(float r,float phi,float power){
   float inner=smoothstep(.305,.39,r),outer=1.-smoothstep(.68,1.18,r);
   float th=phi+time*.38/(r+.26);
-  float turbulence=.62+.38*noise(vec2(r*49.,th*9.));
-  float bands=.67+.33*sin(r*145.+sin(th*3.+r*19.)*6.+noise(vec2(r*13.,th*5.))*7.);
+  float turbulence=.52+.48*noise(vec2(r*53.,th*11.));
+  float bands=.81+.19*sin(r*118.+sin(th*3.+r*19.)*5.+noise(vec2(r*16.,th*7.))*8.);
   float flux=power*inner*outer*exp(-r*1.65)*bands*turbulence;
   float heat=exp(-pow((r-.40)*4.,2.));
   vec3 temp=mix(vec3(1.,.155,.018),vec3(1.,.88,.55),heat);
@@ -91,7 +92,7 @@
   float q=length(vec2(p.x,p.y/(.84+.16*b)));
   float w=.037+.12*(1.-b);float lensed=.315+.2*(1.-b);
   float arc=exp(-pow((q-lensed)/w,2.))*(.48+.52*smoothstep(-.4,.45,p.y));
-  float filaments=.58+.27*sin(q*125.+noise(vec2(phi*8.,q*19.))*5.)+.15*noise(vec2(phi*24.,time*.8));
+  float filaments=.70+.16*sin(q*117.+noise(vec2(phi*11.,q*23.))*7.)+.14*noise(vec2(phi*24.,time*.8));
   float upperFade=smoothstep(-.035,.12,p.y);
   float beaming=.76+.45*smoothstep(-1.,1.,-p.x);
   vec3 lens=vec3(1.,.52,.155)*arc*filaments*beaming*(.55+.65*upperFade)*(1.1-b*.32);
@@ -200,7 +201,7 @@
      if(gl&&group){
        group.scale.setScalar(zoom);
        if(dest.kind==='hole'){planeMaterial.uniforms.time.value=time;planeMaterial.uniforms.inc.value=Math.max(.085,Math.abs(Math.sin(view)));planeMaterial.uniforms.roll.value=roll}
-       else{group.rotation.set(view,yaw,roll,'XYZ');pointMaterial.uniforms.scale.value=Math.max(.75,scale/255)*zoom*gl.getPixelRatio()}
+       else{group.rotation.set(view,yaw,roll,'XYZ');pointMaterial.uniforms.scale.value=Math.max(1.02,scale/246)*zoom*gl.getPixelRatio()}
        gl.render(scene,camera)
      }else drawSoft();
      projectMarkers();dirty=false;
