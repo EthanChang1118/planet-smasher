@@ -231,10 +231,13 @@ button.voicing.listen span{font-size:0}button.voicing.listen span:after{content:
  #moonJump{font-size:12px;gap:2px;height:calc(2 * var(--mr) + 20px)}
  #moonJump:after{font-size:11px}
  .dock,#deepRoot .deepFoot{width:calc(100% - 18px);height:var(--dock);padding:6px 4px;gap:3px;border-radius:20px}
- #list,#deepRoot .deepDock{gap:3px;border-radius:12px}
- #list .planet,#deepRoot .deepStop{flex:1 0 auto;min-width:clamp(58px,15.7vw,79px);font-size:13px;border-radius:14px;gap:4px;padding:0 3px;line-height:1.35}
+ /* Reserve complete slots, even when the current object is centered after a swipe. */
+ #list,#deepRoot .deepDock{gap:3px;border-radius:12px;scroll-snap-type:x mandatory}
+ #list{--slots:5}
+ #deepRoot .deepDock{--slots:3}
+ #list .planet,#deepRoot .deepStop{flex:0 0 calc((100% + 3px) / var(--slots) - 3px);min-width:0;font-size:13px;border-radius:14px;gap:4px;padding:0;line-height:1.35}
  #list .planet .thumb{height:55%}
- #deepRoot .deepStop{min-width:max(79px,21vw);flex-direction:column;gap:2px;font-size:13px}
+ #deepRoot .deepStop{flex-direction:column;gap:2px;font-size:13px}
  #deepRoot .deepStop span:last-child{gap:0;text-align:center}
  #deepRoot .deepMini{height:51%}
  #deepRoot .deepStop small{display:none}
@@ -256,11 +259,17 @@ button.voicing.listen span{font-size:0}button.voicing.listen span:after{content:
  #instruments,#deepRoot .deepTools{right:4vw}
  #instruments button,#deepRoot .deepTools button{width:44px;height:44px;font-size:17px}
  .dock,#deepRoot .deepFoot{width:96%}
- #list .planet{min-width:68px}#deepRoot .deepStop{min-width:107px}
  .readings{display:flex;justify-content:center;margin:13px 0}
  .readings>div{align-items:center;gap:9px}.readings i{display:inline-flex}
  .readings>div>div{display:flex;align-items:center;gap:7px}
  .readings small,.readings b{font-size:14px;line-height:1.5;margin:0}
+}
+@media(min-width:495px){#list{--slots:7}#deepRoot .deepDock{--slots:5}}
+@media(min-width:610px){#list{--slots:9}}
+@media(min-width:725px){#list{--slots:10}}
+@media(max-width:350px) and (max-aspect-ratio:25/24){
+ #list .planet,#deepRoot .deepStop{font-size:12px;letter-spacing:0}
+ .side{width:24px}
 }
 @media(max-width:480px){
  #bridge .toptools button[data-act=full]{display:none}
@@ -337,6 +346,9 @@ button.voicing.listen span{font-size:0}button.voicing.listen span:after{content:
  #copy .actions button,#deepRoot #deepCopy .actions button{padding-inline:8px;font-size:13px}
  .listen span,.kicker i{display:none}
  #copy p,#deepRoot #deepCopy p{font-size:13px}
+ #deepRoot .deepStop{min-width:0;gap:4px}
+ #deepRoot .deepMini{max-width:30%;height:auto}
+ #deepRoot .deepStop small{display:none}
 }
 @media(min-aspect-ratio:25/24) and (max-height:345px){
  .kicker{display:none}#copy .actions button i,#deepRoot #deepCopy .actions button i{display:none}

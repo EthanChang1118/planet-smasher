@@ -41,13 +41,17 @@
  }
  function paint(el,on){
    if(!el||!el.setAttribute)return;
+   // Keep the icon and replace just the visible label of a text button.
+   const label=Array.from(el.childNodes||[]).find(n=>n.nodeType===3&&n.textContent.trim());
    if(on){
      el.dataset.beforeVoice=el.getAttribute('aria-label')||el.textContent.trim()||'朗讀';
      el.setAttribute('aria-label','停止朗讀');el.classList.add('voicing');
-     if(!el.querySelector('svg')){el.dataset.beforeText=el.textContent;el.textContent='停止朗讀'}
+     if(label){el.dataset.beforeLabel=label.textContent;label.textContent='停止朗讀'}
+     else if(!el.querySelector('svg')){el.dataset.beforeText=el.textContent;el.textContent='停止朗讀'}
      el.title='停止朗讀';
    }else{
      el.classList.remove('voicing');if(el.dataset.beforeVoice){el.setAttribute('aria-label',el.dataset.beforeVoice);el.title=el.dataset.beforeVoice;delete el.dataset.beforeVoice}
+     if(el.dataset.beforeLabel){if(label)label.textContent=el.dataset.beforeLabel;delete el.dataset.beforeLabel}
      if(el.dataset.beforeText){el.textContent=el.dataset.beforeText;delete el.dataset.beforeText}
    }
  }
