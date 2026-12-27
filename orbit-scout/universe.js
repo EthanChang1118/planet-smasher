@@ -227,7 +227,7 @@ function project(z){
 }
 function update(t){
  requestAnimationFrame(update);
- if(document.hidden)return;
+ if(document.hidden||document.body?.classList?.contains('deep-open')){last=t;return}
  if(stopped||($('panel').open&&!flying)) {last=t;return}
  if(t-last<(gl?15:50)&&!flying)return;
  const dt=Math.min(.055,(t-last)/1000);last=t;time+=dt;

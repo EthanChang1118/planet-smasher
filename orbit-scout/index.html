@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#050916"><title>星際探險隊 · 3D 太陽系</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='13' fill='%23ffdb66'/%3E%3Cellipse cx='20' cy='20' rx='20' ry='4' fill='none' stroke='%237ccfff' stroke-width='2' transform='rotate(-29 20 20)'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="deep.css?v=2">
 </head>
 <body>
 <main id="game">
@@ -22,6 +23,7 @@
  <button data-act="pilot"><i data-i="rocket"></i>太空飛行</button>
  <button data-act="map"><i data-i="orbit"></i>太陽系圖</button>
  <button data-act="lab"><i data-i="lab"></i>實驗室</button>
+ <button data-act="deep"><i data-i="star"></i>深空探索</button>
  </nav>
  <div class="toptools">
  <button class="progress" data-act="log" aria-label="我的探險紀錄"><i data-i="star"></i><b id="points">0</b><span>/ 33</span></button>
@@ -47,6 +49,7 @@
 <div id="celebrate"></div>
 <div id="flightRoot" hidden></div>
 </main>
-<script src="three.min.js"></script><script src="data.js"></script><script src="lesson.js"></script><script src="labs.js"></script><script src="map.js"></script><script src="universe.js"></script><script src="flight.js"></script><script src="game.js"></script>
+<section id="deepRoot" aria-label="深空探索" hidden></section>
+<script src="three.min.js"></script><script src="data.js"></script><script src="lesson.js"></script><script src="labs.js"></script><script src="map.js"></script><script src="universe.js?v=2"></script><script src="flight.js"></script><script src="deep-data.js?v=2"></script><script src="deep-render.js?v=2"></script><script src="deep.js?v=2"></script><script src="game.js?v=2"></script>
 </body>
 </html>

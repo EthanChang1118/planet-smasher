@@ -209,6 +209,7 @@ function sources(){
  '<div class="note"><p>地球、雲層、燈光、海陸及月球貼圖取自 <a href="https://github.com/mrdoob/three.js/tree/r160/examples/textures/planets" target="_blank" rel="noopener">Three.js r160</a>。水星 © NASA / Johns Hopkins University Applied Physics Laboratory。太陽、金星、木星、土星、天王星與海王星貼圖由 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> 提供，縮圖並調色。銀河背景為 John Colosimo / ESO 的 <a href="https://www.eso.org/public/images/colosimo-130705-012/" target="_blank" rel="noopener">Milky Way</a>，已裁切及調色。以上後兩組採 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。火星影像源自 ESA/DLR/FU Berlin/G. Michael，已縮圖轉檔，圖像沿用 <a href="https://creativecommons.org/licenses/by-sa/3.0/igo/" target="_blank" rel="noopener">CC BY-SA 3.0 IGO</a>。土星環為程式繪製。</p><p>3D 引擎 <a href="THREE-LICENSE.txt" target="_blank">Three.js</a>，互動導覽與單選評分改編自 <a href="CREDITS.txt" target="_blank">VisualLearning.Skill 及 OpenMAIC</a>。</p></div>',690)
 }
 const actions={
+ deep:()=>{close();if(scan)endScan();window.openDeepSpace?.()},
  home:()=>go(3),explore:()=>{if(scan)endScan();game.reset();toast('拖曳星球旋轉，點下方的天體出發。')},prev:()=>go(cur-1),next:()=>go(cur+1),
  close,start,leave:endScan,book,log,sources,lab:()=>lab(),map,pilot,locate:()=>{game.resetPins();toast('訊號已移到正面，點選發光的數字。')},
  read:()=>speaking?stop():speak(bodies[cur].name+'。'+(scan?'點選發光的數字，破解三道科學謎題。':bodies[cur].intro)),
@@ -220,7 +221,7 @@ const actions={
  confirmReset:()=>{score={};try{localStorage.removeItem(key)}catch{}close();endScan();go(3);toast('從地球重新出發！')}
 };
 document.addEventListener('click',e=>{
- if(atControls)return;
+ if(atControls||document.body?.classList?.contains('deep-open'))return;
  const el=e.target.closest('button');if(!el||el.disabled)return;
  const {act,go:to,pin,lab:index}=el.dataset;
  if(game.flying && !['sound','full'].includes(act))return;
@@ -232,7 +233,7 @@ document.addEventListener('click',e=>{
  actions[act]()
 });
 document.addEventListener('keydown',e=>{
- if(atControls||panel.open||game.flying||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(atControls||document.body?.classList?.contains('deep-open')||panel.open||game.flying||e.altKey||e.ctrlKey||e.metaKey)return;
  const key=e.key,dirs={ArrowLeft:[-.14,0],ArrowRight:[.14,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};
  if(dirs[key]){e.preventDefault();game.nudge(...dirs[key])}
  if(key==='='||key==='+')actions.in();if(key==='-')actions.out();if(key==='Escape'&&scan)endScan();
